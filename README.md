@@ -44,3 +44,8 @@ and refined by us.
   I was specific with my prompt in that I did not want to it to change any of our java code 
   and that I only wanted it to convert the project to Maven. I worked around with it until I 
   was happy with how the Maven setup was done.
+
+### Final Milstone Usage
+- Generative AI (Kiro - Jordan) was used to restructure the program so that not all of the 
+  code was in one big main file. I was specific in my prompt that it should not change any 
+  of the code and was only to move code around.
