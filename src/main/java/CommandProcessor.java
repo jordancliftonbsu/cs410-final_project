@@ -35,9 +35,11 @@ public class CommandProcessor {
     private final ClassService classes;
     private final CategoryService categories;
     private final StudentService students;
+    private final GradeService grades;
 
     public CommandProcessor(Session session) {
         this.session = session;
+        this.grades = new GradeService(session);
         this.classes = new ClassService(session);
         this.categories = new CategoryService(session);
         this.students = new StudentService(session);
@@ -140,7 +142,12 @@ public class CommandProcessor {
                     }
                 }
             }
-            case "grade", "student-grades", "gradebook" -> notImplemented(command);
+            case "grade" -> {
+                if (checkArgs(command, fullCommand, 3, 3)) {
+                    grades.grade(conn, fullCommand[1], fullCommand[2], fullCommand[3]);
+                }
+            }
+            case "student-grades", "gradebook" -> notImplemented(command);
             case "help" -> {
                 if (checkArgs(command, fullCommand, 0, 1)) {
                     help(fullCommand.length > 1 ? fullCommand[1] : null);
