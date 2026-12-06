@@ -182,7 +182,8 @@ public class CommandProcessor {
      * @param command the command name
      */
     public static void printUsage(String command) {
-        String usage = USAGE.get(command.equals("exit") ? "quit" : command);
+        String key = "exit".equals(command) ? "quit" : command;
+        String usage = USAGE.get(key);
         if (usage != null) {
             System.out.println("usage: " + usage);
         }
