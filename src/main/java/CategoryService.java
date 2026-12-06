@@ -120,4 +120,72 @@ public class CategoryService {
         }
         ConsoleUtil.printTable(new String[] {"Category", "Weight", "Percentage"}, rowsWithWeights);
     }
+
+    /**
+     * Prints every assignment of the selected class grouped by category, with each
+     * category's total possible points.
+     * @param conn MySQL Database connection
+     * @throws SQLException thrown if a query fails
+     */
+    public void showAssignments(Connection conn) throws SQLException {
+        if (!session.requireClass()) {
+            return;
+        }
+        String[] selectedClass = session.getSelectedClass();
+
+        // Grab each category in the class
+        List<String> categories = new ArrayList<>();
+        try (PreparedStatement pstmt = conn.prepareStatement("""
+                SELECT name
+                FROM Categories
+                WHERE courseNum = ? AND term = ? AND sectionNum = ?
+                ORDER BY name;""")) {
+            pstmt.setString(1, selectedClass[0]);
+            pstmt.setString(2, selectedClass[1]);
+            pstmt.setString(3, selectedClass[2]);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    categories.add(rs.getString("name"));
+                }
+            }
+        }
+        if (categories.isEmpty()) {
+            System.out.println("(no categories yet)");
+            return;
+        }
+
+        // Now get each assignment for each category
+        List<String[]> rows = new ArrayList<>();
+        try (PreparedStatement pstmt = conn.prepareStatement("""
+                SELECT name, pointVal
+                FROM Assignment
+                WHERE courseNum = ? AND term = ? AND sectionNum = ? AND categoryName = ?
+                ORDER BY name;""")) {
+            pstmt.setString(1, selectedClass[0]);
+            pstmt.setString(2, selectedClass[1]);
+            pstmt.setString(3, selectedClass[2]);
+
+            // For each cateogry that was collected in the first query, get the assignments in that category
+            for (String category : categories) {
+                pstmt.setString(4, category);
+                double categoryTotal = 0.0;
+                List<String[]> categoryRows = new ArrayList<>();
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        double points = rs.getDouble("pointVal");
+                        categoryTotal += points;
+                        categoryRows.add(new String[] {
+                            category, rs.getString("name"), Double.toString(points), ""
+                        });
+                    }
+                }
+                if (categoryRows.isEmpty()) {
+                    categoryRows.add(new String[] {category, "(no assignments)", "", ""});
+                }
+                categoryRows.get(categoryRows.size() - 1)[3] = Double.toString(categoryTotal);
+                rows.addAll(categoryRows);
+            }
+        }
+        ConsoleUtil.printTable(new String[] {"Category", "Assignment", "Points", "Category Total"}, rows);
+    }
 }
