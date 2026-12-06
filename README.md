@@ -3,8 +3,37 @@
 - Jordan Clifton
 - Aaron Eagleton
 
-## Compiling and Running
-### This is a Maven project and will require maven to compile
+### Member Contributions:
+#### Jordan Clifton
+**Milestone 1:** Created the original ER diagram and CREATE TABLE statements (w/keys 
+and constraints) that we used to build out our program. The sentences on how we intend 
+to enforce D7.
+
+**Milestone 2:** Implemented `new-class`, `add-category`, `add-assignment`, and 
+`add-student`. Used AI to convert the project to a maven project. Created and turned 
+in the Milestone 2 Status Note.
+
+**Milestone 3:** Used AI to restructure the project such that not all classes are in 
+one main file.
+
+#### Aaron Eagleton
+**Milestone 1:** Verified ER diagram and CREATE TABLE statements.
+
+**Milestone 2:** Implemented `list-classes`, `select-class`, and `show-class`
+
+**Milestone 3:** 
+
+## Setup Steps
+MySQL version: 8.0.46
+
+### How to load schema.sql and dump.sql
+**NEED TO COMPLETE THIS SECTION**
+
+### How to configure credentials
+**NEED TO COMPLETE THIS SECTION**
+
+### Compiling and Running
+#### This is a Maven project and will require maven to compile
 
 To compile the code package run
 ```
