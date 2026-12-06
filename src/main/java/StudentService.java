@@ -2,6 +2,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Student records and enrollment in the selected class. */
 public class StudentService {
@@ -166,5 +168,60 @@ public class StudentService {
             }
         }
         return studentId;
+    }
+
+    /**
+     * Lists the students in the currently selected class. If a search string is given, only
+     * students whose username, first name, last name, or full name contains it are listed
+     * @param conn MySQL Database connection
+     * @param search Text to look for, or null to list every student in the class
+     * @throws SQLException thrown if the query fails
+     */
+    public void showStudents(Connection conn, String search) throws SQLException {
+        if (!session.requireClass()) {
+            return;
+        }
+        String[] selectedClass = session.getSelectedClass();
+        boolean filter = search != null && !search.isEmpty();
+        String sql = """
+            SELECT s.username, s.studentId, s.lastName, s.firstName
+            FROM Student s
+            JOIN Enrollments e ON e.studentId = s.studentId
+            WHERE e.courseNum = ? AND e.term = ? AND e.sectionNum = ?
+            """ + (filter ? """
+              AND (LOCATE(LOWER(?), LOWER(s.username)) > 0
+                OR LOCATE(LOWER(?), LOWER(s.firstName)) > 0
+                OR LOCATE(LOWER(?), LOWER(s.lastName)) > 0)
+            """ : "") + """
+            ORDER BY s.lastName, s.firstName
+            """;
+        List<String[]> rows = new ArrayList<>();
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, selectedClass[0]);
+            pstmt.setString(2, selectedClass[1]);
+            pstmt.setString(3, selectedClass[2]);
+            if (filter) {
+                pstmt.setString(4, search);
+                pstmt.setString(5, search);
+                pstmt.setString(6, search);
+            }
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new String[] {
+                        rs.getString("username"), Integer.toString(rs.getInt("studentId")),
+                        rs.getString("lastName"), rs.getString("firstName")
+                    });
+                }
+            }
+        }
+        if (rows.isEmpty()) {
+            if (filter) {
+                System.out.println("(no matching students)");
+            } else {
+                System.out.println("(no students yet)");
+            }
+            return;
+        }
+        ConsoleUtil.printTable(new String[] {"Username", "Student ID", "Last", "First"}, rows);
     }
 }

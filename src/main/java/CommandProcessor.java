@@ -129,8 +129,18 @@ public class CommandProcessor {
                     categories.showAssignments(conn);
                 }
             }
-            case "show-students",
-                 "grade", "student-grades", "gradebook" -> notImplemented(command);
+            case "show-students" -> {
+                if (fullCommand.length == 1) {
+                    if (checkArgs(command, fullCommand, 0, 0)) {
+                        students.showStudents(conn, null);
+                    }
+                } else {
+                    if (checkArgs(command, fullCommand, 1, 1)) {
+                        students.showStudents(conn, fullCommand[1]);
+                    }
+                }
+            }
+            case "grade", "student-grades", "gradebook" -> notImplemented(command);
             case "help" -> {
                 if (checkArgs(command, fullCommand, 0, 1)) {
                     help(fullCommand.length > 1 ? fullCommand[1] : null);
