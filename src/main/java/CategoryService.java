@@ -1,6 +1,9 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Assignment categories and assignments for the selected class. */
 public class CategoryService {
@@ -74,5 +77,47 @@ public class CategoryService {
             throw e;
         }
         System.out.println("Added assignment \"" + name + "\" to category \"" + category + "\"");
+    }
+
+    public void showCategories(Connection conn) throws SQLException {
+        if (!session.requireClass()) {
+            return;
+        }
+        String[] selectedClass = session.getSelectedClass();
+        List<Double> weights = new ArrayList<>();
+        List<String[]> rows = new ArrayList<>();
+        List<String[]> rowsWithWeights = new ArrayList<>();
+        try (PreparedStatement pstmt = conn.prepareStatement("""
+                SELECT name, weight
+                FROM Categories
+                WHERE courseNum = ? AND term = ? AND sectionNum = ?;""")) {
+            pstmt.setString(1, selectedClass[0]);
+            pstmt.setString(2, selectedClass[1]);
+            pstmt.setString(3, selectedClass[2]);
+            ResultSet rs = pstmt.executeQuery();
+            while (rs.next()) {
+                rows.add(new String[] {
+                    rs.getString("name"), rs.getString("weight")
+                });
+                weights.add(rs.getDouble("weight"));
+            }
+        }
+        if (rows.isEmpty()) {
+            System.out.println("(no categories yet)");
+            return;
+        }
+        // Calculate weight percentages
+        double total = 0.0;
+        for (double w : weights) {
+            total += w;
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            String[] currentRow = rows.get(i);
+            double percentage = total == 0 ? 0.0 : (weights.get(i) / total) * 100;
+            rowsWithWeights.add(new String[] {
+                currentRow[0], currentRow[1], String.format("%.2f", percentage)
+            });
+        }
+        ConsoleUtil.printTable(new String[] {"Category", "Weight", "Percentage"}, rowsWithWeights);
     }
 }

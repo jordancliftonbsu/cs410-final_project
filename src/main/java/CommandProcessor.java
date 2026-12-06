@@ -119,7 +119,12 @@ public class CommandProcessor {
                     }
                 }
             }
-            case "show-categories", "show-assignments", "show-students",
+            case "show-categories" -> {
+                if (checkArgs(command, fullCommand, 0, 0)) {
+                    categories.showCategories(conn);
+                }
+            }
+            case "show-assignments", "show-students",
                  "grade", "student-grades", "gradebook" -> notImplemented(command);
             case "help" -> {
                 if (checkArgs(command, fullCommand, 0, 1)) {
