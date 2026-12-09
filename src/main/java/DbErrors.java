@@ -19,6 +19,7 @@ public final class DbErrors {
             case 3819 -> "a value violates a constraint (check the numbers you gave)";
             case RECORD_DOES_NOT_EXIST -> "a referenced record does not exist";
             case 1406 -> "a value is too long";
+            case 1264 -> "a number is out of range (too large)";
             default -> e.getMessage();
         };
     }

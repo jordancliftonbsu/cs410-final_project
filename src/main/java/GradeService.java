@@ -1,3 +1,4 @@
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -7,6 +8,10 @@ import java.sql.SQLException;
 public class GradeService {
     private final Session session;
 
+    /**
+     * Creates the service.
+     * @param session shell state holding the selected class
+     */
     public GradeService(Session session) {
         this.session = session;
     }
@@ -23,21 +28,18 @@ public class GradeService {
         if (!session.requireClass()) {
             return;
         }
-        double points;
-        try {
-            points = Double.parseDouble(pointsText);
-        } catch (NumberFormatException e) {
-            System.out.println("error: points must be a number, got \"" + pointsText + "\"");
+        BigDecimal points = ConsoleUtil.parseNumber(pointsText, "points");
+        if (points == null) {
             return;
         }
-        if (points < 0) {
+        if (points.signum() < 0) {
             System.out.println("error: points cannot be negative");
             return;
         }
 
         // Fetch the assignment and max points value
         String category;
-        double max;
+        BigDecimal max;
         try (PreparedStatement pstmt = conn.prepareStatement("""
                 SELECT categoryName, pointVal
                 FROM Assignment
@@ -50,7 +52,7 @@ public class GradeService {
                     return;
                 }
                 category = rs.getString("categoryName");
-                max = rs.getDouble("pointVal");
+                max = rs.getBigDecimal("pointVal");
             }
         }
 
@@ -75,19 +77,20 @@ public class GradeService {
         // Insert the grade
         try (PreparedStatement pstmt = conn.prepareStatement("""
                 INSERT INTO Grade (studentId, courseNum, term, sectionNum, categoryName, assignmentName, score)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE score = VALUES(score);""")) {
+                VALUES (?, ?, ?, ?, ?, ?, ?) AS new
+                ON DUPLICATE KEY UPDATE score = new.score;""")) {
             pstmt.setInt(1, studentId);
             session.bindClass(pstmt, 2);
             pstmt.setString(5, category);
             pstmt.setString(6, assignment);
-            pstmt.setDouble(7, points);
+            pstmt.setBigDecimal(7, points);
             pstmt.executeUpdate();
         }
 
-        if (points > max) {
-            System.out.println("warning: " + points + " exceeds the maximum of " + max + " points for \"" + assignment + "\"");
+        if (points.compareTo(max) > 0) {
+            System.out.println("warning: " + points.toPlainString() + " exceeds the maximum of " + max.toPlainString() +
+            " points for \"" + assignment + "\" (recorded anyway)");
         }
-        System.out.println("Recorded grade of " + points + " for \"" + username + "\" on \"" + assignment + "\"");
+        System.out.println("Recorded grade of " + points.toPlainString() + " for \"" + username + "\" on \"" + assignment + "\"");
     }
 }

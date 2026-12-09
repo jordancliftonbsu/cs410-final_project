@@ -3,6 +3,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Scanner;
 
+/** Entry point: connects to MySQL and runs the command loop. */
 public class GradebookManager {
     static {
         EnvLoader.loadEnv("config.properties");

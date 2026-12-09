@@ -5,6 +5,9 @@
 CREATE DATABASE IF NOT EXISTS `cs410-project`;
 USE `cs410-project`;
 
+DROP VIEW IF EXISTS StudentClassGrade;
+DROP VIEW IF EXISTS StudentCategoryWeighted;
+DROP VIEW IF EXISTS StudentCategoryScore;
 DROP TABLE IF EXISTS Grade;
 DROP TABLE IF EXISTS Enrollments;
 DROP TABLE IF EXISTS Student;
@@ -111,3 +114,66 @@ CREATE INDEX idx_student_name ON Student (lastName, firstName);
 -- Index: serves `list-classes` (order by term, then course) and select-class lookups by term.
 -- (The PK is course-first, so it cannot serve term-first access.)
 CREATE INDEX idx_class_term_course ON Class (term, courseNum);
+
+
+-- ---------------------------------------------------------------------------------------------
+-- Reporting views (section 4 grade calculation). All arithmetic is done here, not in Java.
+-- Arithmetic is done in DOUBLE so MySQL's DECIMAL division does not truncate intermediate
+-- values (div_precision_increment); rounding only happens when the value is displayed.
+-- ---------------------------------------------------------------------------------------------
+
+-- One row per (enrolled student, category of that class) with the three point totals:
+--   possible  = sum of point values of every assignment in the category
+--   attempted = sum of point values of the assignments the student has a grade for
+--   earned    = sum of the student's grades in the category
+-- A category with no assignments gets possible = 0; an ungraded assignment is a missing Grade row.
+CREATE VIEW StudentCategoryScore AS
+SELECT e.studentId, c.courseNum, c.term, c.sectionNum,
+       c.name AS categoryName,
+       c.weight,
+       COUNT(a.name) AS numAssignments,
+       COUNT(g.score) AS numGraded,
+       COALESCE(SUM(a.pointVal), 0) AS possible,
+       COALESCE(SUM(CASE WHEN g.score IS NOT NULL THEN a.pointVal END), 0) AS attempted,
+       COALESCE(SUM(g.score), 0) AS earned
+FROM Enrollments e
+JOIN Categories c
+  ON c.courseNum = e.courseNum AND c.term = e.term AND c.sectionNum = e.sectionNum
+LEFT JOIN Assignment a
+  ON a.courseNum = c.courseNum AND a.term = c.term AND a.sectionNum = c.sectionNum
+ AND a.categoryName = c.name
+LEFT JOIN Grade g
+  ON g.studentId = e.studentId
+ AND g.courseNum = a.courseNum AND g.term = a.term AND g.sectionNum = a.sectionNum
+ AND g.categoryName = a.categoryName AND g.assignmentName = a.name
+GROUP BY e.studentId, c.courseNum, c.term, c.sectionNum, c.name, c.weight;
+
+-- Adds each category's fraction and rescaled weight for both figures.
+--   Total grade:     categories with possible > 0 take part; fraction = earned / possible.
+--   Attempted grade: categories with attempted > 0 take part; fraction = earned / attempted.
+-- The rescaled weight is weight * 100 / (sum of the weights of the categories taking part in that
+-- figure), so excluded categories (no assignments / nothing attempted) drop out and the rest are
+-- rescaled to sum to 100. Excluded categories get NULL fraction, weight and contribution.
+CREATE VIEW StudentCategoryWeighted AS
+SELECT scs.*,
+       CASE WHEN possible > 0 THEN CAST(earned AS DOUBLE) / possible END AS totalFraction,
+       CASE WHEN attempted > 0 THEN CAST(earned AS DOUBLE) / attempted END AS attemptedFraction,
+       CASE WHEN possible > 0 THEN CAST(weight AS DOUBLE) * 100
+            / SUM(CASE WHEN possible > 0 THEN weight END)
+              OVER (PARTITION BY studentId, courseNum, term, sectionNum) END AS totalWeightPct,
+       CASE WHEN attempted > 0 THEN CAST(weight AS DOUBLE) * 100
+            / SUM(CASE WHEN attempted > 0 THEN weight END)
+              OVER (PARTITION BY studentId, courseNum, term, sectionNum) END AS attemptedWeightPct
+FROM StudentCategoryScore scs;
+
+-- One row per (enrolled student, class): the two figures out of 100.
+-- SUM ignores the NULL contributions of excluded categories. If no category was attempted, every
+-- attempted contribution is NULL, so attemptedGrade is NULL (shown as n/a). A student with no
+-- grades still has totalGrade 0 as long as the class has at least one assignment.
+-- Students in a class with no categories at all have no row here (gradebook LEFT JOINs to it).
+CREATE VIEW StudentClassGrade AS
+SELECT studentId, courseNum, term, sectionNum,
+       SUM(totalWeightPct * totalFraction) AS totalGrade,
+       SUM(attemptedWeightPct * attemptedFraction) AS attemptedGrade
+FROM StudentCategoryWeighted
+GROUP BY studentId, courseNum, term, sectionNum;

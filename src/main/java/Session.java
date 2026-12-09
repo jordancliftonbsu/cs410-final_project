@@ -7,18 +7,31 @@ public class Session {
     private String[] selectedClass = null;
     private boolean exit = false;
 
+    /**
+     * Returns the active class.
+     * @return {courseNum, term, sectionNum}, or null if no class is selected
+     */
     public String[] getSelectedClass() {
         return selectedClass;
     }
 
+    /**
+     * Sets (or clears) the active class.
+     * @param selectedClass {courseNum, term, sectionNum}, or null to clear it
+     */
     public void setSelectedClass(String[] selectedClass) {
         this.selectedClass = selectedClass;
     }
 
+    /**
+     * Tells whether the user has asked to quit.
+     * @return true once quit or exit has been run
+     */
     public boolean isExit() {
         return exit;
     }
 
+    /** Marks the shell to stop after the current command. */
     public void requestExit() {
         exit = true;
     }

@@ -9,6 +9,10 @@ import java.util.List;
 public class ClassService {
     private final Session session;
 
+    /**
+     * Creates the service.
+     * @param session shell state holding the selected class
+     */
     public ClassService(Session session) {
         this.session = session;
     }
