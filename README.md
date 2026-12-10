@@ -28,7 +28,7 @@ and `grade` commands.
 MySQL version: developed on MySQL 8.0.46 and also tested on 8.4 LTS. Any 8.0.19+ server works
 (the `grade` command uses the `INSERT ... AS new ON DUPLICATE KEY UPDATE` row-alias syntax).
 
-Java 21 or later and Maven are required.
+Java 17 or later and Maven are required.
 
 ### How to load schema.sql and dump.sql
 Both files are in `sql/`. Each one creates the `cs410-project` database if it is not there.
