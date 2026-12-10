@@ -15,7 +15,7 @@ in the Milestone 2 Status Note.
 
 **Milestone 3:** Used AI to restructure the project such that not all classes are in 
 one main file. Implemented `show-categories`, `show-assignments`, `show-students`, 
-and `grade` commands.
+and `grade` commands. Demo video.
 
 #### Aaron Eagleton
 **Milestone 1:** Verified ER diagram and CREATE TABLE statements.
