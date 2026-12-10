@@ -22,7 +22,8 @@ and `grade` commands. Demo video.
 
 **Milestone 2:** Implemented `list-classes`, `select-class`, and `show-class`
 
-**Milestone 3:** 
+**Milestone 3:** Implemented the `student-grades` and `gradebook` commands and the reporting views in schema.sql that compute the total and attempted grades (including the section 4 edge cases). Moved the `show-categories` and `show-assignments` calculations into SQL, removed string-built SQL from `show-students`, and made `add-student` a transaction. Created dump.sql with sample data, redrew the ER and relational diagrams for model.pdf, and completed the README (setup, reporting queries, indexes, D7).
+
 
 ## Setup Steps
 MySQL version: developed on MySQL 8.0.46 and also tested on 8.4 LTS. Any 8.0.19+ server works
@@ -293,3 +294,4 @@ and refined by us.
 - Generative AI (Kiro - Jordan) was used to restructure the program so that not all of the 
   code was in one big main file. I was specific in my prompt that it should not change any 
   of the code and was only to move code around.
+-Generative AI (Claude - Aaron) Claude helped me make fixes to some existing commands as the new commands were implemented and fix spec issues that it idenfitied when I asked it to check our project against the rubric and requirments. It helped me move the show-categories and show assignments math into SQL and informed me I should switch to exact decimals and use upsert syntax in 'grade'. It also assisted heavily in writing the comments, as well as helped in writing the Readme. The AI usage policy also was copied in the prompt of it checking the project so it knew that nothing from data model, schema design, or grade-calculation queries was allowed to be written by AI. 
